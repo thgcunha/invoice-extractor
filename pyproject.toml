@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = [
+    "E501",  # linha longa: já controlado por line-length, mas docstrings/URLs podem passar
+    "B008",  # Depends(...) em default de argumento é o padrão idiomático do FastAPI
+    "UP042", # mantemos `class X(str, Enum)` por compatibilidade mais ampla com Pydantic v2 + SQLAlchemy Enum
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
