@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice>
+  <Number>INV-2026-0001</Number>
+  <IssueDate>2026-05-10</IssueDate>
+  <Issuer><Name>Empresa Exemplo</Name></Issuer>
+  <Recipient><Name>Cliente Exemplo</Name></Recipient>
+  <Currency>BRL</Currency>
+  <Items>
+    <Item>
+      <Description>Consultoria</Description>
+      <Quantity>2</Quantity>
+      <UnitPrice>150.00</UnitPrice>
+      <Total>300.00</Total>
+    </Item>
+  </Items>
+  <Total>300.00</Total>
+</Invoice>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe">
+  <NFe>
+    <infNFe>
+      <ide><nNF>000123456</nNF><dhEmi>2026-04-15T10:30:00-03:00</dhEmi></ide>
+      <emit><xNome>Empresa Exemplo</xNome></emit>
+      <dest><xNome>Cliente Exemplo</xNome></dest>
+      <det>
+        <prod><xProd>Produto A</xProd><qCom>3</qCom><vUnCom>25.50</vUnCom><vProd>76.50</vProd></prod>
+      </det>
+      <total><ICMSTot><vNF>76.50</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>
