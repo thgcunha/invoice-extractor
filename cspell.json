@@ -5,8 +5,8 @@
   "ignorePaths": [".venv", "node_modules"],
   "words": [
     "aiosqlite", "asyncpg", "defusedxml", "httpx", "NF-e", "ondelete",
-    "pdfdocument", "pdfminer", "pdfparser", "pdfplumber", "Pylance", "Pyright",
+    "pdfdocument", "pdfminer", "pdfparser", "pdfplumber", "Pydantic", "Pylance", "Pyright", "pytest",
     "ReportLab", "selectbox", "selectinload", "sessionmaker", "SQLAlchemy",
-    "Streamlit", "uvicorn", "pyproject", "TOML"
+    "stcore", "streamlit", "uvicorn", "venv", "pyproject", "TOML"
   ]
 }
