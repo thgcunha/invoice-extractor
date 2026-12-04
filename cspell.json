@@ -1,0 +1,7 @@
+{
+  "version": "0.2",
+  "language": "en,pt,pt_BR",
+  "files": ["app/**/*.py", "dashboard/**/*.py", "tests/**/*.py", "README.md"],
+  "ignorePaths": [".venv", "node_modules"],
+  "words": ["asyncpg", "aiosqlite", "defusedxml", "NF-e", "pdfplumber", "Pylance", "Pyright", "ReportLab", "SQLAlchemy", "Streamlit", "uvicorn", "pyproject", "TOML"]
+}
