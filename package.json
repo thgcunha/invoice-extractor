@@ -1,0 +1,14 @@
+{
+  "name": "invoice-extractor-tooling",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "pyright",
+    "spellcheck": "cspell --config cspell.cli.json --no-progress"
+  },
+  "devDependencies": {
+    "@cspell/dict-pt-br": "2.4.4",
+    "cspell": "^9.0.0",
+    "pyright": "^1.1.400"
+  }
+}
