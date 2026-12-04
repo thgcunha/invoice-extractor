@@ -31,6 +31,8 @@ class DocumentStatus(StrEnum):
 
 
 class LineItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     description: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]
