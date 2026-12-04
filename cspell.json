@@ -3,5 +3,10 @@
   "language": "en,pt,pt_BR",
   "files": ["app/**/*.py", "dashboard/**/*.py", "tests/**/*.py", "README.md"],
   "ignorePaths": [".venv", "node_modules"],
-  "words": ["asyncpg", "aiosqlite", "defusedxml", "NF-e", "pdfplumber", "Pylance", "Pyright", "ReportLab", "SQLAlchemy", "Streamlit", "uvicorn", "pyproject", "TOML"]
+  "words": [
+    "aiosqlite", "asyncpg", "defusedxml", "httpx", "NF-e", "ondelete",
+    "pdfdocument", "pdfminer", "pdfparser", "pdfplumber", "Pylance", "Pyright",
+    "ReportLab", "selectbox", "selectinload", "sessionmaker", "SQLAlchemy",
+    "Streamlit", "uvicorn", "pyproject", "TOML"
+  ]
 }
