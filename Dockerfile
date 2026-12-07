@@ -17,4 +17,4 @@ COPY dashboard/ ./dashboard/
 COPY .streamlit/ ./.streamlit/
 USER invoice
 EXPOSE 8501
-CMD ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0"]
+CMD ["python", "-m", "streamlit", "run", "dashboard/main.py", "--server.address=0.0.0.0"]

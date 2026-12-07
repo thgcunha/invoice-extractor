@@ -1,4 +1,4 @@
-"""Painel Streamlit que consulta a aplicação exclusivamente por HTTP."""
+"""Entrada do painel Streamlit, que consulta a aplicação por HTTP."""
 
 from __future__ import annotations
 
