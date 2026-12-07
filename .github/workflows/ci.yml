@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "requirements*.txt"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm ci
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - run: npm run typecheck
+      - run: npm run spellcheck
+      - run: python -m pytest -q
+
+  compose:
+    name: Smoke test / PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start the isolated demo
+        run: |
+          password=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          export POSTGRES_PASSWORD="$password"
+          export DATABASE_URL="postgresql+asyncpg://invoice:$password@db:5432/invoice"
+          docker compose up --build --wait --wait-timeout 120
+      - run: python tests/smoke_compose.py
+      - name: Stop demo
+        if: always()
+        env:
+          POSTGRES_PASSWORD: unused
+          DATABASE_URL: sqlite+aiosqlite:///:memory:
+        run: docker compose down

@@ -1,39 +1,27 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
-.eggs/
 build/
 dist/
-
-# Ambientes virtuais
 .venv/
 venv/
 env/
-
-# Variáveis de ambiente
+node_modules/
+.npm-cache/
 .env
-.env.local
-
-# Testes e cobertura
+.env.*
+!.env.example
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
-.ruff_cache/
-
-# IDEs
-.vscode/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 *.swp
-
-# Banco de dados local
 *.db
+*.sqlite
 *.sqlite3
-
-# Sistema operacional
 .DS_Store
 Thumbs.db
-
-# Docker
-docflow_pgdata/
