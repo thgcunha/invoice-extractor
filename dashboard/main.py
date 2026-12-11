@@ -53,9 +53,12 @@ def render_upload(client: httpx.Client) -> None:
         return
     try:
         parts = [("files", (file.name, file.getvalue(), file.type)) for file in files]
-        results = upload_response.validate_json(
-            client.post("/api/documents/upload", files=parts, timeout=60).raise_for_status().content
-        )
+        with st.spinner("Processando o lote..."):
+            results = upload_response.validate_json(
+                client.post("/api/documents/upload", files=parts, timeout=60)
+                .raise_for_status()
+                .content
+            )
     except (httpx.HTTPError, ValidationError) as exc:
         show_error(exc)
         return
@@ -74,29 +77,45 @@ def render_metrics(client: httpx.Client) -> None:
     stats = DocumentStats.model_validate_json(
         client.get("/api/documents/stats").raise_for_status().content
     )
-    total, processed, failed = st.columns(3)
-    total.metric("Documentos", stats.total_documents)
-    processed.metric("Processados", stats.by_status.get(DocumentStatus.PROCESSED, 0))
-    failed.metric("Falhas", stats.by_status.get(DocumentStatus.FAILED, 0))
-    if stats.total_amount_by_currency:
-        st.subheader("Totais por moeda")
-        for currency, amount in sorted(stats.total_amount_by_currency.items()):
-            st.write(f"**{currency}** {format_money(amount)}")
-    if stats.by_type:
-        st.bar_chart(
-            [
-                {"Formato": key.value.upper(), "Documentos": value}
-                for key, value in stats.by_type.items()
-            ],
-            x="Formato",
-            y="Documentos",
+    totals = stats.total_amount_by_currency
+    primary_currency = "BRL" if "BRL" in totals else next(iter(sorted(totals)), None)
+    total, processed, failed, amount = st.columns([1, 1, 1, 1.4])
+    total.metric("Documentos", stats.total_documents, border=True)
+    processed.metric("Processados", stats.by_status.get(DocumentStatus.PROCESSED, 0), border=True)
+    failed.metric("Falhas", stats.by_status.get(DocumentStatus.FAILED, 0), border=True)
+    if primary_currency is None:
+        amount.metric("Total identificado", "—", border=True)
+    else:
+        value = format_money(totals[primary_currency])
+        amount.metric(
+            f"Total em {primary_currency}",
+            f"R$ {value}" if primary_currency == "BRL" else value,
+            border=True,
         )
+
+    if not stats.total_documents:
+        st.info("Nenhum documento enviado. Use a aba Enviar arquivos para começar.")
+        return
+
+    formats, currencies = st.columns(2)
+    with formats, st.container(border=True):
+        st.subheader("Documentos por formato", anchor=False)
+        for file_type, count in sorted(stats.by_type.items()):
+            st.write(f"**{file_type.value.upper()}** · {count}")
+
+    with currencies, st.container(border=True):
+        st.subheader("Totais por moeda", anchor=False)
+        if not totals:
+            st.caption("Nenhum valor com moeda identificada.")
+        for currency, value in sorted(totals.items()):
+            st.write(f"**{currency}** · {format_money(value)}")
 
 
 def render_list(client: httpx.Client) -> None:
-    st.subheader("Histórico de processamento")
-    status = st.selectbox("Filtrar por status", ("Todos", "Processados", "Falhas"))
-    page = int(st.number_input("Página", min_value=1, max_value=4001, step=1))
+    st.subheader("Histórico de processamento", anchor=False)
+    filter_column, page_column = st.columns([3, 1])
+    status = filter_column.selectbox("Filtrar por status", ("Todos", "Processados", "Falhas"))
+    page = int(page_column.number_input("Página", min_value=1, max_value=4001, step=1))
     params: dict[str, str | int] = {"limit": LIST_PAGE_SIZE, "offset": (page - 1) * LIST_PAGE_SIZE}
     statuses = {"Processados": DocumentStatus.PROCESSED, "Falhas": DocumentStatus.FAILED}
     if status in statuses:
@@ -114,8 +133,9 @@ def render_list(client: httpx.Client) -> None:
                 "ID": record.id,
                 "Arquivo": record.source_filename,
                 "Formato": record.source_type.value.upper(),
-                "Status": record.status.value,
+                "Status": "Processado" if record.status is DocumentStatus.PROCESSED else "Falha",
                 "Número": record.document_number,
+                "Emissão": record.issue_date.date() if record.issue_date is not None else None,
                 "Valor": format_money(record.total_amount)
                 if record.total_amount is not None
                 else None,
@@ -124,6 +144,7 @@ def render_list(client: httpx.Client) -> None:
             for record in records
         ],
         hide_index=True,
+        column_config={"Emissão": st.column_config.DateColumn(format="DD/MM/YYYY")},
     )
 
 
@@ -140,16 +161,20 @@ def render_detail(client: httpx.Client) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Invoice Extractor", layout="wide")
-    st.title("Invoice Extractor")
-    st.caption("Extração de faturas XML e PDF com histórico e totais por moeda.")
+    st.set_page_config(page_title="Invoice Extractor", page_icon="🧾", layout="wide")
+    st.title("Invoice Extractor", anchor=False)
+    st.caption("Extraia e consulte dados de faturas XML e PDF.")
     try:
         with httpx.Client(base_url=API_BASE_URL, timeout=10) as client:
             client.get("/health").raise_for_status()
-            render_upload(client)
-            render_metrics(client)
-            render_list(client)
-            render_detail(client)
+            overview, upload, history = st.tabs(["Visão geral", "Enviar arquivos", "Histórico"])
+            with upload:
+                render_upload(client)
+            with overview:
+                render_metrics(client)
+            with history:
+                render_list(client)
+                render_detail(client)
     except (httpx.HTTPError, ValidationError, ValueError) as exc:
         show_error(exc)
 

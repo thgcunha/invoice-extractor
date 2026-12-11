@@ -29,5 +29,8 @@ def test_dashboard_starts_and_reads_api(monkeypatch: pytest.MonkeyPatch) -> None
     assert not dashboard.exception
     assert not dashboard.error
     assert dashboard.title[0].value == "Invoice Extractor"
+    assert [tab.label for tab in dashboard.tabs] == ["Visão geral", "Enviar arquivos", "Histórico"]
     assert dashboard.metric[0].label == "Documentos"
     assert dashboard.metric[0].value == "2"
+    assert dashboard.metric[3].label == "Total em BRL"
+    assert dashboard.metric[3].value == "R$ 600,00"
