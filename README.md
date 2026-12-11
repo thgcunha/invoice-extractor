@@ -138,7 +138,7 @@ O fluxo de CI do GitHub Actions executa testes e verificações no Linux e no Wi
 
 - O upload aceita por padrão até 10 arquivos de até 10 MiB cada. A API exige `Content-Length` para limitar o corpo antes do processamento e mantém os arquivos em um diretório temporário.
 - O XML rejeita DTD e entidades externas. O extrator suporta os formatos demonstrados nas amostras, com e sem namespace. O banco guarda os dados extraídos e metadados como o formato detectado ou o número de páginas. Os arquivos temporários são removidos após o processamento.
-- PDFs de até 30 páginas são interpretados por rótulos e tabelas. Layouts diferentes podem resultar em campos vazios ou falhas. PDFs escaneados exigiriam OCR.
+- PDFs de até 30 páginas são interpretados por rótulos e tabelas, incluindo o leiaute de DANFE simplificado com produtos em colunas de texto. Outros leiautes podem resultar em campos vazios ou falhas. PDFs escaneados exigiriam OCR.
 - Valores monetários são tratados como decimais. Quando a moeda não é identificada, o documento fica fora dos totais por moeda.
 - A aplicação é uma demonstração local. Para disponibilizá-la na internet seriam necessários autenticação, controles de acesso, limites de tráfego, migrações e uma política de retenção. Use dados sintéticos.
 
