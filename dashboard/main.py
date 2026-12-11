@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import csv
 import os
+from datetime import date
 from decimal import Decimal
+from io import StringIO
 from typing import Any
 
 import httpx
@@ -111,7 +114,27 @@ def render_metrics(client: httpx.Client) -> None:
             st.write(f"**{currency}** · {format_money(value)}")
 
 
-def render_list(client: httpx.Client) -> None:
+type HistoryRow = dict[str, int | str | date | None]
+
+
+def history_csv(rows: list[HistoryRow]) -> bytes:
+    buffer = StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=list(rows[0]), delimiter=";")
+    writer.writeheader()
+    for row in rows:
+        # Planilhas podem interpretar texto vindo do documento como fórmula.
+        writer.writerow(
+            {
+                key: "'" + value
+                if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@"))
+                else value
+                for key, value in row.items()
+            }
+        )
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+def render_history(client: httpx.Client) -> None:
     st.subheader("Histórico de processamento", anchor=False)
     filter_column, page_column = st.columns([3, 1])
     status = filter_column.selectbox("Filtrar por status", ("Todos", "Processados", "Falhas"))
@@ -126,38 +149,106 @@ def render_list(client: httpx.Client) -> None:
     )
     if not records:
         st.info("Nenhum documento encontrado nesta página.")
+        render_lookup(client)
         return
-    st.dataframe(
-        [
-            {
-                "ID": record.id,
-                "Arquivo": record.source_filename,
-                "Formato": record.source_type.value.upper(),
-                "Status": "Processado" if record.status is DocumentStatus.PROCESSED else "Falha",
-                "Número": record.document_number,
-                "Emissão": record.issue_date.date() if record.issue_date is not None else None,
-                "Valor": format_money(record.total_amount)
-                if record.total_amount is not None
-                else None,
-                "Moeda": record.currency,
-            }
-            for record in records
-        ],
+    rows: list[HistoryRow] = [
+        {
+            "ID": record.id,
+            "Arquivo": record.source_filename,
+            "Formato": record.source_type.value.upper(),
+            "Status": "Processado" if record.status is DocumentStatus.PROCESSED else "Falha",
+            "Número": record.document_number,
+            "Emissão": record.issue_date.date() if record.issue_date is not None else None,
+            "Valor": format_money(record.total_amount) if record.total_amount is not None else None,
+            "Moeda": record.currency,
+        }
+        for record in records
+    ]
+    st.caption("Selecione uma linha para abrir os dados e os itens da fatura.")
+    record_ids = "-".join(str(record.id) for record in records)
+    selection = st.dataframe(
+        rows,
         hide_index=True,
         column_config={"Emissão": st.column_config.DateColumn(format="DD/MM/YYYY")},
+        placeholder="—",
+        key=f"history-{status}-{page}-{record_ids}",
+        on_select="rerun",
+        selection_mode="single-row",
     )
+    st.download_button(
+        "Baixar esta página em CSV",
+        data=history_csv(rows),
+        file_name=f"faturas-pagina-{page}.csv",
+        mime="text/csv",
+        on_click="ignore",
+    )
+    if selection.selection.rows:
+        render_detail(client, records[selection.selection.rows[0]].id)
+    else:
+        render_lookup(client)
 
 
-def render_detail(client: httpx.Client) -> None:
+def render_lookup(client: httpx.Client) -> None:
     with st.expander("Consultar detalhes por ID"):
         with st.form("detail"):
             document_id = int(st.number_input("ID do documento", min_value=1, step=1))
             submitted = st.form_submit_button("Buscar")
-        if not submitted:
-            return
+        if submitted:
+            render_detail(client, document_id)
+
+
+def render_detail(client: httpx.Client, document_id: int) -> None:
+    try:
         response = client.get(f"/api/documents/{document_id}").raise_for_status()
         detail = DocumentDetailOut.model_validate_json(response.content)
-        st.json(detail.model_dump(mode="json"))
+    except (httpx.HTTPError, ValidationError) as exc:
+        show_error(exc)
+        return
+
+    with st.container(border=True):
+        st.subheader(f"Documento #{detail.id}", anchor=False)
+        st.text(detail.source_filename)
+        if detail.status is DocumentStatus.FAILED:
+            st.warning(detail.error_message or "Falha de extração.")
+        fields = [
+            {"Campo": "Número", "Valor": detail.document_number},
+            {"Campo": "Emitente", "Valor": detail.issuer_name},
+            {"Campo": "Destinatário", "Valor": detail.recipient_name},
+            {
+                "Campo": "Emissão",
+                "Valor": detail.issue_date.strftime("%d/%m/%Y") if detail.issue_date else None,
+            },
+            {
+                "Campo": "Total",
+                "Valor": (
+                    f"{detail.currency or 'Moeda não identificada'} {format_money(detail.total_amount)}"
+                    if detail.total_amount is not None
+                    else None
+                ),
+            },
+        ]
+        st.dataframe(fields, hide_index=True, placeholder="—")
+
+        if detail.line_items:
+            st.markdown("**Itens extraídos**")
+            st.dataframe(
+                [
+                    {
+                        "Descrição": item.description,
+                        "Quantidade": format(item.quantity.normalize(), "f").replace(".", ","),
+                        "Preço unitário": format(item.unit_price.normalize(), "f").replace(
+                            ".", ","
+                        ),
+                        "Total": format_money(item.total),
+                    }
+                    for item in detail.line_items
+                ],
+                hide_index=True,
+            )
+        else:
+            st.caption("Nenhum item extraído.")
+        with st.expander("Ver resposta da API"):
+            st.json(detail.model_dump(mode="json"))
 
 
 def main() -> None:
@@ -173,8 +264,7 @@ def main() -> None:
             with overview:
                 render_metrics(client)
             with history:
-                render_list(client)
-                render_detail(client)
+                render_history(client)
     except (httpx.HTTPError, ValidationError, ValueError) as exc:
         show_error(exc)
 

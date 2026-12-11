@@ -1,3 +1,5 @@
+import csv
+from datetime import date
 from functools import partial
 from pathlib import Path
 
@@ -5,7 +7,27 @@ import httpx
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from dashboard.main import history_csv
+
 DASHBOARD = Path(__file__).resolve().parents[1] / "dashboard" / "main.py"
+
+
+def test_history_csv_preserves_fields_and_treats_filename_as_text() -> None:
+    data = history_csv(
+        [
+            {
+                "ID": 2,
+                "Arquivo": "+Fatura; Exemplo.xml",
+                "Emissão": date(2026, 5, 10),
+                "Valor": "300,00",
+            }
+        ]
+    )
+
+    assert data.startswith(b"\xef\xbb\xbf")
+    assert list(csv.DictReader(data.decode("utf-8-sig").splitlines(), delimiter=";")) == [
+        {"ID": "2", "Arquivo": "'+Fatura; Exemplo.xml", "Emissão": "2026-05-10", "Valor": "300,00"}
+    ]
 
 
 def test_dashboard_starts_and_reads_api(monkeypatch: pytest.MonkeyPatch) -> None:
