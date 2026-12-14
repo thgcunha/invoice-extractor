@@ -1,22 +1,34 @@
 # Invoice Extractor
 
-Aplicação Python para transformar faturas XML e PDF em dados consultáveis. Recebe arquivos em lote, extrai campos e itens, registra sucessos e falhas e apresenta os resultados em uma API REST e em um painel.
+Aplicação Python que transforma faturas XML e PDF em dados consultáveis. O fluxo vai do envio em lote à extração de campos e itens, ao armazenamento dos resultados e à consulta por API REST ou pelo painel.
 
 **Stack** · Python 3.12 · FastAPI · Pydantic · SQLAlchemy · PostgreSQL · Streamlit · Docker Compose
 
-![Painel do Invoice Extractor com totais por moeda e histórico de faturas sintéticas](docs/dashboard.png)
+## Demonstração do painel
+
+As capturas mostram a execução local com duas faturas sintéticas.
+
+**Visão geral.** Acompanhe documentos recebidos, processados e com falha, com a distribuição por formato e os totais separados por moeda.
+
+![Visão geral com duas faturas processadas e total de R$ 600,00](docs/dashboard.png)
+
+**Histórico.** Filtre por status, navegue entre páginas e selecione uma linha para ver os campos e itens extraídos. O botão de exportação baixa em CSV os registros da página exibida, respeitando o filtro aplicado.
+
+![Histórico com filtro, paginação, exportação em CSV e detalhe da fatura selecionada](docs/historico.png)
 
 ## O que faz
 
-- Processa em lote faturas XML, notas fiscais eletrônicas (NF-e) e PDFs textuais nos formatos das amostras.
+- Processa em lote faturas XML, notas fiscais eletrônicas (NF-e) e PDFs textuais, incluindo DANFE simplificado.
 - Extrai número, data, partes, moeda, total e itens quando o formato oferece esses dados.
 - Registra o resultado de cada arquivo. Um documento corrompido pode falhar sem invalidar os outros arquivos do lote.
-- Oferece listagem paginada, filtros, detalhe por ID e totais agrupados por moeda.
+- Oferece listagem paginada, filtro por status, detalhe por seleção ou por ID e exportação em CSV pelo painel.
 - Disponibiliza um painel Streamlit e documentação interativa da API.
 
 ## Arquitetura
 
 O FastAPI valida o lote e entrega os arquivos ao serviço de processamento. Um registro seleciona o extrator por extensão. Cada extrator retorna o mesmo contrato Pydantic, que o serviço converte em registros relacionais. O painel consome a API por HTTP.
+
+Essa separação permite evoluir a leitura de um formato sem mudar a forma de consultar os resultados. Cada tentativa é registrada separadamente, então o histórico mantém a falha original quando um arquivo é reenviado.
 
 ```text
 Streamlit → FastAPI → serviço de processamento
@@ -31,7 +43,7 @@ Streamlit → FastAPI → serviço de processamento
 | `app/services.py` | Processamento e persistência dos resultados |
 | `app/schemas/` e `app/models/` | Contratos Pydantic e modelos relacionais |
 | `dashboard/` | Interface Streamlit |
-| `tests/` | Testes automatizados e arquivos sintéticos |
+| `tests/` | Testes automatizados de extração, API e painel, com arquivos sintéticos |
 
 ## Executar com Docker e PostgreSQL
 
@@ -58,7 +70,9 @@ docker compose up --build --wait
 - Swagger: <http://127.0.0.1:8000/docs>
 - Saúde da API e do banco: <http://127.0.0.1:8000/health>
 
-`docker compose down` encerra os serviços e preserva os dados no volume local. A configuração publica a API e o painel apenas no endereço local e mantém o banco na rede interna do Compose.
+O Compose inicia três serviços no mesmo grupo: `db` (PostgreSQL), `api` (FastAPI) e `dashboard` (Streamlit). Com os três em execução, basta abrir o painel no navegador. A API e o painel ficam disponíveis apenas no endereço local, e o banco fica na rede interna do Compose.
+
+`docker compose stop` pausa os serviços e `docker compose start` retoma os contêineres existentes. `docker compose down` remove os contêineres e preserva o volume local com o histórico.
 
 ## Executar sem Docker
 
@@ -87,7 +101,9 @@ Em Linux ou macOS, use `export DATABASE_URL="sqlite+aiosqlite:///./invoice-extra
 
 ## Exemplo com faturas sintéticas
 
-No painel, envie [um XML](tests/fixtures/sample_invoice.xml) e [um PDF](tests/fixtures/sample_invoice.pdf) da pasta de testes. Cada arquivo tem total de BRL 300,00. A consulta de estatísticas deve exibir BRL 600,00 se o banco estiver vazio antes do envio.
+1. Em **Enviar arquivos**, selecione [um XML](tests/fixtures/sample_invoice.xml) e [um PDF](tests/fixtures/sample_invoice.pdf) da pasta de testes e clique em **Processar documentos**.
+2. Em **Visão geral**, confira dois documentos processados e **R$ 600,00** se o banco estava vazio. Cada amostra vale R$ 300,00.
+3. Em **Histórico**, selecione uma linha para conferir a fatura e os itens. Use **Baixar esta página em CSV** para exportar a página filtrada.
 
 A mesma operação pelo terminal no Windows:
 
